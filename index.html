@@ -26,7 +26,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Palrhea AI">
 <meta name="application-name" content="Palrhea AI">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#000000">
 
 <!-- Shortcut & App Icons -->
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -87,27 +87,37 @@
 
 
   <style>
-  /* 1. Theme Variables Configuration */
+  /* 1. Theme Variables Configuration (Black & Grey Dark Mode + Light Mode) */
 :root {
-  --bg-main: #0f172a;
-  --bg-surface: #1e293b;
-  --bg-inner: #0f172a;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --border-color: #334155;
-  --input-bg: #334155;
-  --input-border: #475569;
+  --bg-main: #000000;
+  --bg-surface: #121212;
+  --bg-inner: #080808;
+  --text-main: #f5f5f5;
+  --text-muted: #9e9e9e;
+  --border-color: #262626;
+  --input-bg: #1e1e1e;
+  --input-border: #333333;
+  --pure-color: #000000;
+  --off-color: #121212;
+  --shadow1: rgba(255, 255, 255, 0.12);
+  --shadow2: rgba(255, 255, 255, 0.08);
 }
 
+html[data-theme="light"],
+body[data-theme="light"],
 [data-theme="light"] {
-  --bg-main: #f1f5f9;
+  --bg-main: #f4f4f5;
   --bg-surface: #ffffff;
-  --bg-inner: #f8fafc;
-  --text-main: #0f172a;
-  --text-muted: #64748b;
-  --border-color: #cbd5e1;
-  --input-bg: #f1f5f9;
-  --input-border: #94a3b8;
+  --bg-inner: #fafafa;
+  --text-main: #111111;
+  --text-muted: #666666;
+  --border-color: #d4d4d8;
+  --input-bg: #f4f4f5;
+  --input-border: #a1a1aa;
+  --pure-color: #f4f4f5;
+  --off-color: #ffffff;
+  --shadow1: rgba(0, 0, 0, 0.15);
+  --shadow2: rgba(0, 0, 0, 0.08);
 }
 
 /* 2. Global & Structure Styles */
@@ -122,9 +132,9 @@ html {
   min-height: 100dvh;
   overflow-x: hidden;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: var(--bg-main); 
+  background-color: var(--bg-main); 
   color: var(--text-main); 
-  transition: background 0.2s ease, color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 body {
@@ -134,11 +144,12 @@ body {
   min-height: 100dvh;
   overflow-x: hidden;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: var(--bg-main);
+  background-color: var(--bg-main);
   color: var(--text-main);
   display: flex;
   flex-direction: column;
   align-items: center; /* Centers direct children horizontally */
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 
@@ -147,9 +158,11 @@ body {
   position: fixed;
   top: 16px;
   left: 16px;
-  z-index: 1001;
-  width: 40px;
-  height: 40px;
+  z-index: 10002;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  padding: 0;
   border-radius: 50%;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -159,12 +172,15 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 1.2rem;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
   transition: all 0.2s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #themeToggleBtn:hover {
-  transform: scale(1.05);
+  transform: scale(1.06);
+  background: var(--input-bg);
 }
 
 /* 4. Chat Layout UI */
@@ -179,7 +195,7 @@ body {
   flex-direction: column;
   height: 80vh;
   max-height: 720px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
   border: 1px solid var(--border-color);
 }
 
@@ -216,7 +232,7 @@ h2 {
 }
 
 #saveFileBtn, .link { 
-  background: rgba(51, 65, 85, 0.2); 
+  background: rgba(38, 38, 38, 0.35); 
   color: var(--text-muted); 
   font-size: 0.75rem; 
   font-weight: 500; 
@@ -231,7 +247,7 @@ h2 {
 }
 
 #saveFileBtn:hover, .link:hover { 
-  background: rgba(71, 85, 105, 0.4); 
+  background: rgba(64, 64, 64, 0.5); 
   color: var(--text-main); 
 }
 
@@ -278,7 +294,7 @@ button:hover {
 }
 
 button:disabled { 
-  background: #475569; 
+  background: #404040; 
   cursor: not-allowed; 
   opacity: 0.6; 
 }
@@ -295,12 +311,12 @@ button:disabled {
   justify-content: center; 
 }
 
-#upload-btn { background: #64748b; }
+#upload-btn { background: #52525b; }
 #mic-btn { background: #10b981; }
 #mic-btn:hover { background: #059669; }
 #mic-btn.listening { background: #ef4444; animation: pulse 1.5s infinite; }
 
-/* 5. Chat Bubbles */
+/* 5. Chat Bubbles (Updated Border Radius) */
 .msg-wrapper { 
   display: flex; 
   flex-direction: column; 
@@ -313,7 +329,7 @@ button:disabled {
 
 .msg { 
   padding: 12px 16px; 
-  border-radius: 12px; 
+  border-radius: 22px; 
   line-height: 1.5; 
   word-wrap: break-word; 
   font-size: 0.95rem; 
@@ -323,13 +339,14 @@ button:disabled {
 .user .msg { 
   background: #3b82f6; 
   color: white; 
-  border-bottom-right-radius: 2px; 
+  border-bottom-right-radius: 4px; 
 }
 
 .ai .msg { 
   background: var(--input-bg); 
   color: var(--text-main); 
-  border-bottom-left-radius: 2px; 
+  border-bottom-left-radius: 4px; 
+  border: 1px solid var(--border-color);
 }
 
 .action-buttons { 
@@ -362,7 +379,7 @@ button:disabled {
 /* 6. Sidebar Panel */
 .left-footer-btns { display: flex; gap: 8px; }
 #toggleSidebarBtn { 
-  background: rgba(51, 65, 85, 0.2); 
+  background: rgba(38, 38, 38, 0.35); 
   color: var(--text-muted); 
   font-size: 0.75rem; 
   font-weight: 500; 
@@ -370,7 +387,7 @@ button:disabled {
   border-radius: 8px; 
   border: 1px solid var(--border-color); 
 }
-#toggleSidebarBtn:hover { background: rgba(71, 85, 105, 0.4); color: var(--text-main); }
+#toggleSidebarBtn:hover { background: rgba(64, 64, 64, 0.5); color: var(--text-main); }
 
 #sidebar { 
   position: fixed; 
@@ -380,7 +397,7 @@ button:disabled {
   height: 100vh; 
   background: var(--bg-surface); 
   border-left: 1px solid var(--border-color); 
-  box-shadow: -10px 0 30px rgba(0,0,0,0.3); 
+  box-shadow: -10px 0 30px rgba(0,0,0,0.45); 
   z-index: 1000; 
   transition: right 0.3s ease; 
   padding: 20px; 
@@ -396,7 +413,7 @@ button:disabled {
   left: 0; 
   width: 100vw; 
   height: 100vh; 
-  background: rgba(0,0,0,0.5); 
+  background: rgba(0,0,0,0.65); 
   z-index: 999; 
   display: none; 
 }
@@ -428,13 +445,13 @@ button:disabled {
   transition: all 0.2s ease; 
 }
 .session-item:hover { border-color: var(--border-color); background: var(--input-bg); }
-.session-item.active { border-color: #3b82f6; background: rgba(59, 130, 246, 0.1); }
+.session-item.active { border-color: #3b82f6; background: rgba(59, 130, 246, 0.12); }
 .session-title { font-size: 0.85rem; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; margin-right: 8px; }
 .session-delete-btn { background: transparent; color: var(--text-muted); border: none; padding: 4px 8px; font-size: 0.8rem; border-radius: 4px; }
 .session-delete-btn:hover { background: rgba(239, 68, 68, 0.2); color: #f87171; }
 
 /* 7. Code, Elements & Animations */
-.error .msg { background: #7f1d1d; border: 1px solid #f87171; color: #fca5a5; }
+.error .msg { background: #450a0a; border: 1px solid #f87171; color: #fca5a5; }
 .msg p { margin: 0 0 8px 0; }
 .msg p:last-child { margin-bottom: 0; }
 .msg code { background: var(--bg-surface); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.85rem; color: #f43f5e; }
@@ -445,17 +462,113 @@ button:disabled {
 
 @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
 
-#intro { display: block; } 
+/* Intro Landing Section (Uses CSS classes instead of hardcoded inline colors) */
+#intro {
+  display: block;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.6;
+  color: var(--text-main);
+  background-color: var(--pure-color);
+  padding: calc(40px + 6vw) 5% 5% 5%;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.intro-inner {
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.intro-h1 {
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text-main);
+  margin: 40px 0 1.5rem 0;
+  padding: 0;
+}
+
+.intro-lead {
+  font-size: clamp(1.05rem, 2vw, 1.2rem);
+  color: var(--text-main);
+  margin: 0 0 1.25rem 0;
+}
+
+.intro-h2 {
+  font-size: clamp(1.4rem, 3vw, 1.75rem);
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 2.5rem 0 1rem 0;
+}
+
+.intro-p {
+  font-size: 1rem;
+  color: var(--text-main);
+  margin: 0 0 1.25rem 0;
+}
+
+.intro-card {
+  background-color: var(--off-color);
+  border-radius: 12px;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  margin-top: 2.5rem;
+  box-shadow: 0 10px 26px -1px var(--shadow1), 0 2px 4px -1px var(--shadow2);
+  border: 1px solid var(--border-color);
+  box-sizing: border-box;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.intro-h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0 0 0.75rem 0;
+}
+
+.intro-card-p {
+  font-size: 1rem;
+  color: var(--text-main);
+  margin: 0 0 1.5rem 0;
+}
+
+#openRHEA {
+  display: inline-block;
+  width: 100%;
+  max-width: 240px;
+  background-color: #3182ce;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  box-sizing: border-box;
+  height: auto;
+}
+
+#openRHEA:hover {
+  background-color: #2b6cb0;
+}
+
 #ai-page {
   display: none;
   width: 100%;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding-top: 24px;
+  padding-bottom: 24px;
+  min-height: 100dvh;
 }
 
 #ai-page.active {
-  display: flex; /* use this class to show it via JS instead of inline style overrides */
+  display: flex;
 }
  
 
@@ -495,12 +608,12 @@ button:disabled {
 .msg-files { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .attach-x { height: auto; padding: 0 4px; background: transparent; color: var(--text-muted); font-size: 0.8rem; }
 .attach-x:hover { background: transparent; color: #ef4444; }
-#settingsBtn { background: rgba(51, 65, 85, 0.2); color: var(--text-muted); font-size: 0.75rem; font-weight: 500; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color); }
-#settingsBtn:hover { background: rgba(71, 85, 105, 0.4); color: var(--text-main); }
+#settingsBtn { background: rgba(38, 38, 38, 0.35); color: var(--text-muted); font-size: 0.75rem; font-weight: 500; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color); }
+#settingsBtn:hover { background: rgba(64, 64, 64, 0.5); color: var(--text-main); }
 
 /* 11. Settings dialog, retry buttons */
 #settingsDialog { background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 12px; width: 92%; max-width: 420px; padding: 20px; }
-#settingsDialog::backdrop { background: rgba(0,0,0,0.55); }
+#settingsDialog::backdrop { background: rgba(0,0,0,0.65); }
 #settingsDialog h3 { margin: 0 0 8px 0; }
 #settingsDialog h4 { margin: 16px 0 4px 0; font-size: 0.9rem; }
 #settingsDialog label { display: block; margin: 8px 0; font-size: 0.8rem; color: var(--text-muted); }
@@ -515,55 +628,55 @@ button:disabled {
 
 </head>
 <body>
-      <button id="themeToggleBtn" aria-label="Toggle theme">🌓</button>
+      <button type="button" id="themeToggleBtn" aria-label="Toggle theme" title="Toggle Light / Dark Mode">☀️</button>
 
-      <!-- Main responsive wrapper (Using an absolute minimum of 140px on laptop screens via a dynamic media-query style inline rule) -->
-<div id="intro" style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #2d3748; background-color: #f7fafc; padding: calc(40px + 6vw) 5% 5% 5%; box-sizing: border-box; width: 100%; min-height: 100vh;">
+      <!-- Main responsive wrapper -->
+<div id="intro">
   
   <!-- Max-width container to prevent long text lines on wide desktop screens -->
-  <div style="max-width: 800px; margin: 0 auto; width: 100%; box-sizing: border-box;">
+  <div class="intro-inner">
     
-    <!-- H1: Added extra top margin directly to the heading as a fail-safe double layout shield --> 
-    <h1 style="font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 800; line-height: 1.2; color: #1a202c; margin: 40px 0 1.5rem 0; padding: 0;">
+    <!-- H1 --> 
+    <h1 class="intro-h1">
       PALRHEA-AI: Your Next-Generation AI Assistant
     </h1> 
     
     <!-- P1: Core intro / Lead paragraph style --> 
-    <p style="font-size: clamp(1.05rem, 2vw, 1.2rem); color: #2d3748; margin: 0 0 1.25rem 0;">
+    <p class="intro-lead">
       Welcome to <strong>PALRHEA-AI</strong>, an intelligent conversational platform designed to streamline your daily tasks, answer complex questions, and boost your productivity. Whether you need help brainstorming, coding, or writing, PALRHEA is built to provide instant, accurate responses.
     </p> 
     
     <!-- H2: Secondary header --> 
-    <h2 style="font-size: clamp(1.4rem, 3vw, 1.75rem); font-weight: 700; color: #2d3748; margin: 2.5rem 0 1rem 0;">
+    <h2 class="intro-h2">
       Key Features of PALRHEA Chatbot
     </h2> 
     
     <!-- P2 --> 
-    <p style="font-size: 1rem; color: #4a5568; margin: 0 0 1.25rem 0;">
+    <p class="intro-p">
       Our advanced <strong>PALRHEA-AI</strong> model excels at understanding natural language, making your interactions feel seamless and human-like. From generating creative content to solving technical problems, this AI assistant adapts to your unique workflow needs perfectly.
     </p> 
     
     <!-- P3 --> 
-    <p style="font-size: 1rem; color: #4a5568; margin: 0 0 1.25rem 0;">
+    <p class="intro-p">
       Experience the future of artificial intelligence with a platform that learns and grows with you. Discover why users are switching to <strong>PALRHEA</strong> for faster workflows and smarter automation tools.
     </p> 
     
     <!-- Call to action card section -->
-    <div style="background-color: #ffffff; border-radius: 12px; padding: clamp(1.25rem, 4vw, 2rem); margin-top: 2.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); border: 1px solid #e2e8f0; box-sizing: border-box;">
+    <div class="intro-card">
       
       <!-- H3 --> 
-      <h3 style="font-size: 1.25rem; font-weight: 700; color: #2d3748; margin: 0 0 0.75rem 0;">
+      <h3 class="intro-h3">
         Start Chatting with PALRHEA Today
       </h3> 
       
       <!-- P4 --> 
-      <p style="font-size: 1rem; color: #4a5568; margin: 0 0 1.5rem 0;">
+      <p class="intro-card-p">
         Ready to see what our AI can do? Click the button below to launch the web app and start a live conversation with <strong>PALRHEA-AI</strong> right now.
       </p> 
       
       <!-- Chat Button Wrapping --> 
       <div style="display: flex; flex-wrap: wrap;">
-        <button style="display: inline-block; width: 100%; max-width: 240px; background-color: #3182ce; color: #ffffff; font-weight: 600; font-size: 1rem; padding: 0.75rem 2rem; border: none; border-radius: 8px; cursor: pointer; text-align: center; box-sizing: border-box;"  id="openRHEA">
+        <button type="button" id="openRHEA">
           Start Chat
         </button>
       </div>
@@ -607,7 +720,7 @@ button:disabled {
 <div id="sidebar">
     <div class="sidebar-header">
         <h3>Chat Sessions</h3>
-        <button onclick="toggleSidebar()" style="background: transparent; color: #94a3b8; font-size: 1.25rem; padding: 0;">✕</button>
+        <button onclick="toggleSidebar()" style="background: transparent; color: var(--text-muted); font-size: 1.25rem; padding: 0;">✕</button>
     </div>
     <button id="newChatBtn" onclick="createNewSession()">➕ New Chat Session</button>
     <div id="sessionList">
@@ -623,34 +736,54 @@ button:disabled {
 
 
       <script>
+(function initThemeController() {
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
 
-const themeToggleBtn = document.getElementById('themeToggleBtn');
-const currentTheme = localStorage.getItem('theme');
+  function safeGetTheme() {
+    try {
+      return localStorage.getItem('palrhea_theme');
+    } catch (e) {
+      return null;
+    }
+  }
 
-// Check for saved user preference, otherwise use system preference
-const systemPrefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-const initialTheme = currentTheme || (systemPrefersLight ? 'light' : 'dark');
+  function safeSetTheme(val) {
+    try {
+      localStorage.setItem('palrhea_theme', val);
+    } catch (e) {}
+  }
 
-// Apply initially determined theme
-document.documentElement.setAttribute('data-theme', initialTheme);
-updateToggleIcon(initialTheme);
+  function applyTheme(theme) {
+    const normalized = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', normalized);
+    document.body.setAttribute('data-theme', normalized);
+    if (themeMeta) {
+      themeMeta.setAttribute('content', normalized === 'light' ? '#f4f4f5' : '#000000');
+    }
+    if (themeToggleBtn) {
+      themeToggleBtn.textContent = normalized === 'dark' ? '☀️' : '🌙';
+      themeToggleBtn.setAttribute('aria-label', normalized === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+    }
+  }
 
-// Toggle event listener
-themeToggleBtn.addEventListener('click', () => {
-  const activeTheme = document.documentElement.getAttribute('data-theme');
-  const newTheme = activeTheme === 'dark' ? 'light' : 'dark';
-  
-  document.documentElement.setAttribute('data-theme', newTheme);
-  localStorage.setItem('theme', newTheme);
-  updateToggleIcon(newTheme);
-});
+  const savedTheme = safeGetTheme();
+  const systemPrefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  const initialTheme = savedTheme || (systemPrefersLight ? 'light' : 'dark');
 
-function updateToggleIcon(theme) {
-  themeToggleBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
-}
+  applyTheme(initialTheme);
 
-
-            
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const activeTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+      const newTheme = activeTheme === 'dark' ? 'light' : 'dark';
+      applyTheme(newTheme);
+      safeSetTheme(newTheme);
+    });
+  }
+})();
       </script>
 
 
@@ -1818,7 +1951,6 @@ document.getElementById("saveFileBtn").addEventListener("click", () => {
   q("mediaModelSelect").innerHTML = '<option value="flux">🎨 flux</option><option value="turbo">🎨 turbo</option>';
   q("sidebar").classList.remove("open"); q("sidebarOverlay").classList.remove("open");
   q("intro").removeAttribute("style");
-  q("intro").setAttribute("style", "font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #2d3748; background-color: #f7fafc; padding: calc(40px + 6vw) 5% 5% 5%; box-sizing: border-box; width: 100%; min-height: 100vh;");
   q("ai-page").className = ""; q("ai-page").removeAttribute("style");
   ["userInput", "sendBtn"].forEach(id => q(id).removeAttribute("disabled"));
   q("userInput").setAttribute("placeholder", "Type a message...");
