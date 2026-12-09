@@ -7,8 +7,72 @@
       <meta name="description" content="PALRHEA is an ultra-light-weight AI that requires no fees whatsoever. It was created by PALMEGA (Founder: Alamin Opemipo Abisiga (@lord-999999 on github.com).) on October 2026 as a light-weight, free and easy-to-download, easy to use and share, and navigate AI. It was created by Alamin Opemipo Abisiga to bring the premium conveniency and comfort of Artificial Intelligence to the seat of normal, everyday indivuals like you and him for no costs whatsoever." />
       <meta name="keywords" content="PALRHEA, PALRHEA-AI, PALRHEA_AI, palrhea, palrhea ai, palrheaai, pal rhea, pal rhea ai, palrhea artificial intelligence, palrhea bot, palrhea chatbot, palrhea platform, palrhea app, palrea, palrea ai, palraea, palraea ai, palrhea-ai chatbot, best ai assistant, palrhea agent, palrhea software, palrhea tech, palrhea solution" />
 
-      <meta name="copyright" content="Copyright (C) 2026 Al-amin Opemipo Abisiga (@lord-999999). All rights reserved." />
-      <meta name="robots" content="index, follow" />
+      <meta name="author" content="Alamin Opemipo Abisiga, PALMEGA">
+<meta name="creator" content="Alamin Opemipo Abisiga">
+<meta name="publisher" content="PALMEGA">
+<meta name="copyright" content="PALMEGA - Founded by Alamin Opemipo Abisiga">
+
+<!-- Search Engine Crawler & Indexing Directives -->
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="bingbot" content="index, follow">
+<meta name="rating" content="general">
+<meta name="language" content="English">
+
+<!-- PWA & Installable Web App Meta Tags -->
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Palrhea AI">
+<meta name="application-name" content="Palrhea AI">
+<meta name="theme-color" content="#0f172a">
+
+<!-- Shortcut & App Icons -->
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+
+<!-- Open Graph / Social Media Preview Tags -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PALMEGA">
+<meta property="og:title" content="Palrhea AI - Intelligent AI Assistant">
+<meta property="og:description" content="Experience Palrhea AI by PALMEGA. Install as a web app or use directly in your browser.">
+<meta property="og:image" content="icon-512.png">
+
+<!-- Twitter / X Card Tags -->
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Palrhea AI - Intelligent AI Assistant">
+<meta name="twitter:description" content="Experience Palrhea AI by PALMEGA. Created by Alamin Opemipo Abisiga.">
+<meta name="twitter:image" content="icon-512.png">
+
+<!-- Structured Data (JSON-LD) for Google Rich Results -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Palrhea AI",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "description": "Palrhea AI is an intelligent web-based artificial intelligence assistant developed by Alamin Opemipo Abisiga and PALMEGA.",
+  "author": {
+    "@type": "Person",
+    "name": "Alamin Opemipo Abisiga"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "PALMEGA",
+    "founder": {
+      "@type": "Person",
+      "name": "Alamin Opemipo Abisiga"
+    }
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
 
     <title>PALRHEA AI | Smart Conversational AI Assistant</title>
         <!-- Third-party Scripts -->
@@ -1770,6 +1834,13 @@ document.getElementById("saveFileBtn").addEventListener("click", () => {
   } catch (err) { alert("Could not save the file automatically."); }
 });
 
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
 </script>
 
 </body>
