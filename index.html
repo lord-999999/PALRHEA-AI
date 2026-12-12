@@ -611,6 +611,26 @@ button:disabled {
 #settingsBtn { background: rgba(38, 38, 38, 0.35); color: var(--text-muted); font-size: 0.75rem; font-weight: 500; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color); }
 #settingsBtn:hover { background: rgba(64, 64, 64, 0.5); color: var(--text-main); }
 
+/* 10b. Export / import chats */
+.io-row { display: flex; gap: 8px; margin-bottom: 16px; }
+.io-row button { flex: 1; height: auto; padding: 9px 6px; font-size: 0.82rem; background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color); }
+.io-row button:hover { border-color: #3b82f6; background: var(--input-bg); }
+.session-export-btn { background: transparent; color: var(--text-muted); border: none; padding: 4px 8px; font-size: 0.8rem; border-radius: 4px; }
+.session-export-btn:hover { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+#ioDialog { background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 12px; width: 92%; max-width: 440px; padding: 20px; }
+#ioDialog::backdrop { background: rgba(0,0,0,0.65); }
+#ioDialog h3 { margin: 0 0 8px 0; }
+#ioDialog h4 { margin: 14px 0 4px 0; font-size: 0.9rem; }
+#ioDialog input[type="checkbox"], #ioDialog input[type="radio"] { width: 18px; height: 18px; min-width: 18px; margin: 0; padding: 0; flex: none; accent-color: #3b82f6; }
+.io-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.io-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg-inner); font-size: 0.85rem; cursor: pointer; }
+.io-item .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.io-item small { flex: none; color: var(--text-muted); }
+.io-opt { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 0.85rem; cursor: pointer; }
+.io-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.io-actions button:first-child { background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-color); }
+.io-toast { display: none; position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); padding: 10px 14px; border-radius: 10px; z-index: 3000; font-size: 0.85rem; max-width: 90%; box-shadow: 0 8px 24px rgba(0,0,0,0.4); text-align: center; }
+
 /* 11. Settings dialog, retry buttons */
 #settingsDialog { background: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 12px; width: 92%; max-width: 420px; padding: 20px; }
 #settingsDialog::backdrop { background: rgba(0,0,0,0.65); }
@@ -723,6 +743,11 @@ button:disabled {
         <button onclick="toggleSidebar()" style="background: transparent; color: var(--text-muted); font-size: 1.25rem; padding: 0;">✕</button>
     </div>
     <button id="newChatBtn" onclick="createNewSession()">➕ New Chat Session</button>
+    <div class="io-row">
+        <button type="button" id="exportChatsBtn" title="Save chats to a file">⬇ Export</button>
+        <button type="button" id="importChatsBtn" title="Load chats from a file">⬆ Import</button>
+    </div>
+    <input type="file" id="importChatInput" accept=".json,.md,.markdown,.txt,application/json" multiple style="display:none">
     <div id="sessionList">
         <!-- Interactive Session Elements Inject Here Dynamically -->
     </div>
@@ -1287,13 +1312,13 @@ function saveSessions() {
     localStorage.setItem("palrhea_multi_sessions", JSON.stringify(chatSessions));
     localStorage.setItem("palrhea_active_session_id", activeSessionId);
   };
-  try { write(); return; } catch (e) { /* storage full - shrink file payloads of other chats */ }
+  try { write(); return true; } catch (e) { /* storage full - shrink file payloads of other chats */ }
   Object.keys(chatSessions).filter(id => id !== activeSessionId).forEach(id => {
     chatSessions[id].history.forEach(m => {
       if (m.role === "user" && m.display != null) m.content = m.display + (m.files && m.files.length ? ` [files: ${m.files.join(", ")}]` : "");
     });
   });
-  try { write(); } catch (e2) { console.warn("Could not save chat history (storage full).", e2); }
+  try { write(); return true; } catch (e2) { console.warn("Could not save chat history (storage full).", e2); return false; }
 }
 
 function renderSessionList() {
@@ -1310,7 +1335,12 @@ function renderSessionList() {
     del.className = "session-delete-btn";
     del.textContent = "🗑️";
     del.onclick = ev => { ev.stopPropagation(); deleteSession(id); };
-    item.appendChild(title); item.appendChild(del);
+    const exp = document.createElement("button");
+    exp.className = "session-export-btn";
+    exp.textContent = "⬇";
+    exp.title = "Export this chat";
+    exp.onclick = ev => { ev.stopPropagation(); openExportDialog(id); };
+    item.appendChild(title); item.appendChild(exp); item.appendChild(del);
     list.appendChild(item);
   });
 }
@@ -1400,6 +1430,302 @@ function initializeEngine() {
   }
   renderSessionList();
 }
+
+// ---------- Export / import / load chats from a file ----------
+// Backup file ("palrhea-ai" v1): { app, version, exportedAt, includesFileText, sessions:[{ id, title, createdAt, history:[{role, content, display?, files?}] }] }
+// Readable transcripts (.md) can be exported too, and loaded back (best effort). Everything stays in this browser.
+const IO_APP = "palrhea-ai";
+const IO_VERSION = 1;
+const IO_MAX_MSG_CHARS = 400000;
+const ROLE_HEAD = { user: "## 🧑 You", assistant: "## 🤖 PALRHEA AI" };
+const CHAT_MARK = "<!-- palrhea-chat -->";
+let ioPending = [];
+let ioToastTimer = null;
+
+function ioToast(text) {
+  let t = document.getElementById("ioToast");
+  if (!t) { t = document.createElement("div"); t.id = "ioToast"; t.className = "io-toast"; document.body.appendChild(t); }
+  t.textContent = text;
+  t.style.display = "block";
+  clearTimeout(ioToastTimer);
+  ioToastTimer = setTimeout(() => { t.style.display = "none"; }, 6000);
+}
+function ioDownload(text, filename, mime) {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const ioSlug = s => (String(s || "chat").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "chat").slice(0, 40);
+const ioDate = () => new Date().toISOString().slice(0, 10);
+const realMessages = s => (s.history || []).filter(m => m && (m.role === "user" || m.role === "assistant"));
+
+function sessionToExport(id, includeFileText) {
+  const s = chatSessions[id];
+  const history = realMessages(s).map(m => {
+    const o = { role: m.role, content: String(m.content == null ? "" : m.content) };
+    if (m.role === "user") {
+      if (m.display != null) o.display = m.display;
+      if (m.files && m.files.length) o.files = m.files;
+      if (!includeFileText && m.display != null) o.content = m.display + (m.files && m.files.length ? " [files: " + m.files.join(", ") + "]" : "");
+    }
+    return o;
+  });
+  return { id, title: s.title || "Conversation", createdAt: new Date(numId(id) || Date.now()).toISOString(), history };
+}
+
+function sessionToMarkdown(id) {
+  const s = chatSessions[id];
+  let out = CHAT_MARK + "\n# " + String(s.title || "Conversation").replace(/\s+/g, " ") + "\n\n";
+  realMessages(s).forEach(m => {
+    if (m.role === "user") {
+      out += ROLE_HEAD.user + "\n\n" + deriveDisplay(m) + "\n";
+      if (m.files && m.files.length) out += "\n*Attached: " + m.files.join(", ") + "*\n";
+      out += "\n";
+    } else {
+      out += ROLE_HEAD.assistant + "\n\n" + String(m.content || "") + "\n\n";
+    }
+  });
+  return out;
+}
+
+// ----- Reading files -----
+function ioCleanMessages(arr) {
+  const out = [];
+  (Array.isArray(arr) ? arr : []).forEach(m => {
+    if (!m || (m.role !== "user" && m.role !== "assistant")) return;
+    let c = m.content;
+    if (Array.isArray(c)) c = c.map(p => (p && typeof p.text === "string") ? p.text : "").join("\n");
+    if (typeof c !== "string") c = c == null ? "" : String(c);
+    if (!c.trim()) return;
+    const o = { role: m.role, content: c.length > IO_MAX_MSG_CHARS ? c.slice(0, IO_MAX_MSG_CHARS) : c };
+    if (m.role === "user") {
+      if (typeof m.display === "string") o.display = m.display.slice(0, 20000);
+      if (Array.isArray(m.files)) o.files = m.files.filter(f => typeof f === "string").slice(0, 50).map(f => f.slice(0, 200));
+    }
+    out.push(o);
+  });
+  return out;
+}
+
+function parseTranscript(text) {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const chats = [];
+  let cur = null, msg = null, fence = false, wantTitle = false;
+  const ensureChat = () => { if (!cur) { cur = { title: "Imported chat", history: [] }; chats.push(cur); } };
+  const finish = () => {
+    if (!msg) return;
+    let body = msg.buf.join("\n").trim();
+    let files;
+    if (msg.role === "user") {
+      const m = body.match(/\n?\*Attached: (.+)\*$/);
+      if (m) { files = m[1].split(", ").map(x => x.trim()).filter(Boolean); body = body.slice(0, m.index).trim(); }
+    }
+    if (body) {
+      const o = { role: msg.role, content: body };
+      if (msg.role === "user") { o.display = body; if (files) o.files = files; }
+      cur.history.push(o);
+    }
+    msg = null;
+  };
+  for (const line of lines) {
+    if (/^\s*(```|~~~)/.test(line)) { fence = !fence; if (msg) msg.buf.push(line); continue; }
+    if (!fence) {
+      const t = line.trimEnd();
+      if (t === CHAT_MARK) { finish(); cur = { title: "Imported chat", history: [] }; chats.push(cur); wantTitle = true; continue; }
+      if (wantTitle) {
+        if (!t.trim()) continue;
+        wantTitle = false;
+        if (/^# /.test(t)) { cur.title = t.slice(2).trim().slice(0, 60) || "Imported chat"; continue; }
+      }
+      if (t === ROLE_HEAD.user || t === ROLE_HEAD.assistant) {
+        finish(); ensureChat();
+        msg = { role: t === ROLE_HEAD.user ? "user" : "assistant", buf: [] };
+        continue;
+      }
+    }
+    if (msg) msg.buf.push(line);
+  }
+  finish();
+  return chats;
+}
+
+function parseChatFile(text, name) {
+  const t = text.trim();
+  let chats = [];
+  if (/\.(md|markdown|txt)$/i.test(name) && t[0] !== "{" && t[0] !== "[") {
+    chats = parseTranscript(text).map(c => ({ id: null, title: c.title, history: ioCleanMessages(c.history) }));
+  } else {
+    const data = JSON.parse(t);
+    let list = [];
+    if (data && Array.isArray(data.sessions)) list = data.sessions;
+    else if (data && Array.isArray(data.history)) list = [data];
+    else if (Array.isArray(data)) list = (data.length && data.every(x => x && x.role)) ? [{ title: "Imported chat", history: data }] : data;
+    else if (data && typeof data === "object") list = Object.entries(data).filter(([k, v]) => v && Array.isArray(v.history)).map(([k, v]) => Object.assign({ id: k }, v));
+    chats = list.filter(s => s && typeof s === "object").map(s => ({
+      id: typeof s.id === "string" ? s.id : null,
+      title: String(s.title || "Imported chat").slice(0, 60),
+      history: ioCleanMessages(s.history)
+    }));
+  }
+  chats = chats.filter(c => c.history.length);
+  if (!chats.length) throw new Error("empty");
+  return chats;
+}
+
+// ----- Dialogs -----
+function ioMakeDialog(html) {
+  const old = document.getElementById("ioDialog");
+  if (old) old.remove();
+  const dlg = document.createElement("dialog");
+  dlg.id = "ioDialog";
+  dlg.innerHTML = html;
+  document.body.appendChild(dlg);
+  dlg.addEventListener("close", () => dlg.remove());
+  return dlg;
+}
+function ioSetMsg(dlg, text) { const p = dlg.querySelector("#ioMsg"); p.hidden = !text; p.textContent = text || ""; }
+function ioItem(value, title, info, checked) {
+  const lbl = document.createElement("label");
+  lbl.className = "io-item";
+  const cb = document.createElement("input");
+  cb.type = "checkbox"; cb.value = value; cb.checked = checked;
+  const t = document.createElement("span"); t.className = "t"; t.textContent = title;
+  const s = document.createElement("small"); s.textContent = info;
+  lbl.append(cb, t, s);
+  return lbl;
+}
+
+function openExportDialog(preId) {
+  const ids = Object.keys(chatSessions).sort((a, b) => numId(b) - numId(a));
+  const dlg = ioMakeDialog(`<h3>Export chats</h3>
+    <p class="set-note">Choose the chats to save to a file.</p>
+    <label class="io-opt"><input type="checkbox" id="ioAll"> Select all</label>
+    <div class="io-list" id="ioList"></div>
+    <h4>Format</h4>
+    <label class="io-opt"><input type="radio" name="ioFmt" value="json" checked> Backup file (.json) — can be imported again</label>
+    <label class="io-opt"><input type="radio" name="ioFmt" value="md"> Readable transcript (.md)</label>
+    <label class="io-opt" id="ioTextRow"><input type="checkbox" id="ioFileText" checked> Include the text of attached files (larger file)</label>
+    <p class="set-note">Chat files are not encrypted — anyone with the file can read the chats inside it.</p>
+    <p class="set-note" id="ioMsg" hidden></p>
+    <div class="io-actions"><button type="button" id="ioCancel">Cancel</button><button type="button" id="ioGo">Export</button></div>`);
+  const list = dlg.querySelector("#ioList");
+  ids.forEach(id => {
+    const n = realMessages(chatSessions[id]).length;
+    list.appendChild(ioItem(id, chatSessions[id].title || "Empty Conversation", n + " msg" + (n === 1 ? "" : "s"), preId ? id === preId : id === activeSessionId));
+  });
+  const all = dlg.querySelector("#ioAll");
+  const sync = () => { all.checked = list.querySelectorAll("input:not(:checked)").length === 0; };
+  sync();
+  list.addEventListener("change", sync);
+  all.addEventListener("change", () => list.querySelectorAll("input").forEach(i => { i.checked = all.checked; }));
+  const fmtRadios = dlg.querySelectorAll('input[name="ioFmt"]');
+  fmtRadios.forEach(r => r.addEventListener("change", () => { dlg.querySelector("#ioTextRow").style.display = dlg.querySelector('input[name="ioFmt"]:checked').value === "json" ? "" : "none"; }));
+  dlg.querySelector("#ioCancel").onclick = () => dlg.close();
+  dlg.querySelector("#ioGo").onclick = () => {
+    const picked = Array.from(list.querySelectorAll("input:checked")).map(i => i.value).filter(id => chatSessions[id]);
+    if (!picked.length) { ioSetMsg(dlg, "Pick at least one chat."); return; }
+    picked.sort((a, b) => numId(a) - numId(b));
+    const fmt = dlg.querySelector('input[name="ioFmt"]:checked').value;
+    const one = picked.length === 1;
+    const base = one ? "palrhea-chat-" + ioSlug(chatSessions[picked[0]].title) + "-" + ioDate() : "palrhea-ai-chats-" + ioDate();
+    try {
+      if (fmt === "json") {
+        const ft = dlg.querySelector("#ioFileText").checked;
+        const payload = { app: IO_APP, version: IO_VERSION, exportedAt: new Date().toISOString(), includesFileText: ft, sessions: picked.map(id => sessionToExport(id, ft)) };
+        ioDownload(JSON.stringify(payload, null, 1), base + ".json", "application/json");
+      } else {
+        const head = "<!-- PALRHEA AI chat export (readable transcript) -->\n\n";
+        ioDownload(head + picked.map(sessionToMarkdown).join("\n"), base + ".md", "text/markdown");
+      }
+    } catch (e) { ioSetMsg(dlg, "Couldn't create the file. Try fewer chats."); return; }
+    dlg.close();
+    ioToast("Exported " + picked.length + " chat" + (picked.length === 1 ? "" : "s") + ".");
+  };
+  dlg.showModal();
+}
+
+function chatKey(m) { return m.role + ":" + (m.role === "user" ? deriveDisplay(m) : m.content).slice(0, 200); }
+function sameChat(entry, existing) {
+  const h = realMessages(existing);
+  if (h.length !== entry.history.length || !h.length) return false;
+  return chatKey(h[h.length - 1]) === chatKey(entry.history[entry.history.length - 1]) && chatKey(h[0]) === chatKey(entry.history[0]);
+}
+
+async function ioHandleFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f => /\.(json|md|markdown|txt)$/i.test(f.name) || f.type === "application/json");
+  if (!files.length) { ioToast("Choose a PALRHEA chat file (.json, .md or .txt)."); return; }
+  ioPending = [];
+  const bad = [];
+  for (const f of files) {
+    try {
+      if (f.size > 100 * 1024 * 1024) throw new Error("too big");
+      parseChatFile(await f.text(), f.name).forEach(c => { c.file = f.name; ioPending.push(c); });
+    } catch (e) { bad.push(f.name); }
+  }
+  if (!ioPending.length) { ioToast("That file doesn't look like a PALRHEA chat export."); return; }
+  openImportDialog(bad);
+}
+
+function openImportDialog(bad) {
+  const dlg = ioMakeDialog(`<h3>Import chats</h3>
+    <p class="set-note" id="ioSum"></p>
+    <div class="io-list" id="ioList"></div>
+    <p class="set-note">Imported chats are added as new conversations on this device. Nothing is uploaded and your current chats are left as they are.</p>
+    <p class="set-note" id="ioMsg" hidden></p>
+    <div class="io-actions"><button type="button" id="ioCancel">Cancel</button><button type="button" id="ioGo">Import selected</button></div>`);
+  const list = dlg.querySelector("#ioList");
+  ioPending.forEach((c, i) => {
+    const dup = Object.values(chatSessions).some(s => sameChat(c, s));
+    list.appendChild(ioItem(String(i), c.title, c.history.length + " msg" + (c.history.length === 1 ? "" : "s") + (dup ? " · already here" : ""), !dup));
+  });
+  let sum = "Found " + ioPending.length + " chat" + (ioPending.length === 1 ? "" : "s") + ".";
+  if (bad.length) sum += " Couldn't read: " + bad.join(", ") + ".";
+  dlg.querySelector("#ioSum").textContent = sum;
+  dlg.querySelector("#ioCancel").onclick = () => dlg.close();
+  dlg.querySelector("#ioGo").onclick = () => {
+    const picked = Array.from(list.querySelectorAll("input:checked")).map(i => ioPending[Number(i.value)]);
+    if (!picked.length) { ioSetMsg(dlg, "Pick at least one chat."); return; }
+    dlg.close();
+    importChats(picked);
+  };
+  dlg.showModal();
+}
+
+function importChats(picked) {
+  let stamp = Date.now(), newestId = null, newestNum = -1;
+  picked.forEach(c => {
+    const wanted = c.id && /^session_\d+$/.test(c.id) ? c.id : null;
+    const collided = !!(c.id && chatSessions[c.id]);
+    let id = wanted && !chatSessions[wanted] ? wanted : null;
+    if (!id) { do { id = "session_" + (stamp++); } while (chatSessions[id]); }
+    chatSessions[id] = {
+      title: collided ? (c.title + " (imported)").slice(0, 70) : c.title,
+      history: [{ role: "system", content: systemPrompt }, ...c.history.map(m => Object.assign({}, m))]
+    };
+    if (numId(id) > newestNum) { newestNum = numId(id); newestId = id; }
+  });
+  const saved = saveSessions();
+  renderSessionList();
+  if (!isBusy && newestId) { loadSession(newestId); saveSessions(); renderSessionList(); }
+  const sb = document.getElementById("sidebar");
+  if (sb && sb.classList.contains("open")) toggleSidebar();
+  ioToast(saved === false
+    ? "Imported, but browser storage is full so they may not survive a reload. Export a backup and delete old chats."
+    : "Imported " + picked.length + " chat" + (picked.length === 1 ? "" : "s") + (isBusy ? " — open them from the history menu." : "."));
+}
+
+(function wireChatFiles() {
+  const input = document.getElementById("importChatInput");
+  document.getElementById("exportChatsBtn").addEventListener("click", () => openExportDialog());
+  document.getElementById("importChatsBtn").addEventListener("click", () => input.click());
+  input.addEventListener("change", () => { const files = Array.from(input.files || []); input.value = ""; ioHandleFiles(files); });
+  const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+  window.addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener("drop", e => { if (!hasFiles(e)) return; e.preventDefault(); ioHandleFiles(Array.from(e.dataTransfer.files)); });
+})();
 
 // ---------- File reading ----------
 const TEXT_EXT = /\.(txt|md|markdown|json|jsonl|js|mjs|ts|jsx|tsx|css|scss|html?|xml|csv|tsv|py|java|c|cc|cpp|h|hpp|cs|go|rs|php|rb|sh|bash|bat|ps1|yml|yaml|ini|toml|cfg|conf|sql|log|svg|rtf|tex|kt|swift|lua|r|dart|vue|svelte|env|gitignore)$/i;
@@ -1947,6 +2273,7 @@ document.getElementById("saveFileBtn").addEventListener("click", () => {
   const q = id => doc.getElementById(id);
   q("messages").innerHTML = "";
   q("sessionList").innerHTML = "";
+  ["ioDialog", "ioToast"].forEach(i => { const n = q(i); if (n) n.remove(); });
   q("attachBar").innerHTML = ""; q("attachBar").removeAttribute("style");
   q("mediaModelSelect").innerHTML = '<option value="flux">🎨 flux</option><option value="turbo">🎨 turbo</option>';
   q("sidebar").classList.remove("open"); q("sidebarOverlay").classList.remove("open");
@@ -1976,4 +2303,4 @@ document.getElementById("saveFileBtn").addEventListener("click", () => {
 </script>
 
 </body>
-</html>
+    </html>
