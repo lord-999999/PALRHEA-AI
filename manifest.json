@@ -1,7 +1,8 @@
 {
+  "id": "./",
   "name": "Palrhea AI",
   "short_name": "Palrhea AI",
-  "description": "Intelligent AI assistant web application by PALMEGA.",
+  "description": "Intelligent AI assistant web application by PALMEGA and Alamin Opemipo Abisiga(lord-999999).",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -13,13 +14,19 @@
       "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
