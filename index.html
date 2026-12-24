@@ -203,8 +203,9 @@ iframe{width:100%;height:65vh;background:#fff;border:0;border-radius:12px}
 <dialog id="dlg"></dialog>
 <script src="https://js.puter.com/v2/"></script>
 <script>
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if(location.protocol.startsWith('http')&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 addEventListener('DOMContentLoaded',()=>{
+const original='<!DOCTYPE html>\n'+document.documentElement.outerHTML, local=!/^https?:$/.test(location.protocol);
 const $=id=>document.getElementById(id), box=$('messages'), input=$('userInput'), dlg=$('dlg');
 const get=(k,d='')=>{try{return localStorage.getItem('palrhea_'+k)||d}catch{return d}};
 const set=(k,v)=>{try{localStorage.setItem('palrhea_'+k,v)}catch{}};
@@ -241,9 +242,11 @@ const idb=async(mode,fn)=>{const d=await db();return new Promise((ok,no)=>{const
 async function generate({kind,prompt}){
  let src,blob;
  try{
-  if(!window.puter)throw Error('The generator did not load. Check your connection or ad blocker.');
+  if(kind==='image'&&!get('api_key')){src='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt);const t=await fetch(src);if(!t.ok)throw Error('The free image service is busy. Wait about a minute, then try again.');blob=await t.blob()}
+  else{
+  if(local||!window.puter)throw Error('Videos need a Pollinations API key.');
   const e=await(kind==='video'?puter.ai.txt2vid(prompt):puter.ai.txt2img(prompt));
-  src=e.src||e.querySelector?.('source')?.src;
+  src=e.src||e.querySelector?.('source')?.src}
  }catch(err){
   const key=get('api_key');if(!key)throw err;
   const r=await fetch('https://gen.pollinations.ai/'+kind+'/'+encodeURIComponent(prompt)+'?key='+encodeURIComponent(key));
@@ -267,7 +270,7 @@ function add(m){
  md(el('div',d),m.content);tools(d,m.content);return d}
 function tools(d,text){
  const s=el('small',d);
- el('button',s,'📋 Copy').onclick=()=>navigator.clipboard.writeText(text);
+ el('button',s,'📋 Copy').onclick=()=>{const old=()=>{const t=el('textarea',document.body,text);t.select();document.execCommand('copy');t.remove()};navigator.clipboard?navigator.clipboard.writeText(text).catch(old):old()};
  el('button',s,'🔊 Read').onclick=()=>say(text);
  el('button',s,'🔁 Retry').onclick=()=>{if(busy)return;const h=chats[id].history;while(h.length&&h.at(-1).role!=='user')h.pop();if(h.length){show();reply()}};
  const code=text.match(/```html\s*([\s\S]*?)```/i);
@@ -280,14 +283,24 @@ function list(){$('list').innerHTML='';const q=$('search').value.toLowerCase();
   el('button',r,chats[k].title,k===id?'pri':'').onclick=()=>{if(busy)return;id=k;$('sidebar').hidden=true;save();show()};
   el('button',r,'🗑').onclick=()=>{if(busy)return;delete chats[k];if(k===id){id=Object.keys(chats).pop();id?show():newChat()}else list();save()}})}
 async function stream(msgs,onText){
- const url=get('custom_url'),key=get('custom_url')?get('custom_key'):get('api_key');
+ let url=get('custom_url'),key=url?get('custom_key'):get('api_key'),model=get('custom_model');
  let out='';
  if(!url&&!key){
-  if(!window.puter)throw Error('The AI library did not load. Check your connection or ad blocker.');
-  const res=await puter.ai.chat(msgs,{stream:true});
-  for await(const p of res){if(stop)break;if(p?.text)onText(out+=p.text)}
-  return out}
- const r=await fetch(url?url.replace(/\/+$/,'').replace(/(\/chat\/completions)?$/,'/chat/completions'):'https://gen.pollinations.ai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',...(key&&{Authorization:'Bearer '+key})},body:JSON.stringify({model:url?get('custom_model'):'openai',messages:msgs,stream:true})});
+  const SERVER='https://palrhea.palmega-ai.workers.dev';
+  const free=[...(SERVER?[[SERVER,'']]:[]),['https://text.pollinations.ai/openai','openai'],['https://api.llm7.io/v1/chat/completions','default']];
+  let status=0;
+  for(let tries=0;tries<4&&!stop;tries++){
+  status=0;
+  for(const [u,fm] of free){
+   let r;try{r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:fm,messages:msgs})})}catch{continue}
+   if(!r.ok){status=r.status;continue}
+   const t=(await r.json().catch(()=>null))?.choices?.[0]?.message?.content;
+   if(t){if(!stop)onText(t);return stop?'':t}}
+  if(status!==429||tries===3)break;
+  for(let n=45;n>0&&!stop;n--){onText('Free AI is busy. Retrying in '+n+'s…');await new Promise(z=>setTimeout(z,1000))}}
+  if(stop)return '';
+  throw Error(status===429?'The free AI is busy. Wait about a minute, then tap Try again.':'The free AI could not answer'+(status?' ('+status+')':'')+'. Check your connection and try again.')}
+ const r=await fetch(url?url.replace(/\/+$/,'').replace(/(\/chat\/completions)?$/,'/chat/completions'):'https://gen.pollinations.ai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',...(key&&{Authorization:'Bearer '+key})},body:JSON.stringify({model:url?model:'openai',messages:msgs,stream:true})});
  if(!r.ok)throw Error('Server returned '+r.status+'. Check your key, URL and model in Settings.');
  const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
  for(;;){const{done,value}=await rd.read();if(done||stop){rd.cancel();break}
@@ -334,7 +347,7 @@ function chipsFiles(){$('attachBar').innerHTML='';files.forEach((f,i)=>el('butto
 function open_(html){dlg.innerHTML=html+'<button onclick="this.closest(\'dialog\').close()">Close</button>';dlg.showModal()}
 $('settingsBtn').onclick=()=>{
  const F=[['api_key','Pollinations API key (optional)','password'],['custom_url','Custom endpoint URL (optional)','text'],['custom_model','Custom model name','text'],['custom_key','Custom endpoint key','password'],['custom_instructions','Custom instructions','text']];
- open_('<p>Leave everything empty to use the free Puter AI.</p>'+F.map(f=>`<label>${f[1]}<input id="s_${f[0]}" type="${f[2]}"></label>`).join(''));
+ open_('<p>Leave everything empty to use the free AI.</p>'+F.map(f=>`<label>${f[1]}<input id="s_${f[0]}" type="${f[2]}"></label>`).join(''));
  F.forEach(([k])=>{$('s_'+k).value=get(k);$('s_'+k).oninput=e=>set(k,e.target.value.trim())})};
 const ideas=[['🎮 Build a mini-game','Build a sleek interactive mini-game in a single HTML file'],['🎨 Cyberpunk art','Create an image of a neon cyberpunk city street in the rain'],['🎬 Ocean video','Make a video of waves at sunset'],['🧠 Quantum simply','Explain quantum computing like I am 12'],['🚀 Productivity hacks','Give me 5 productivity hacks I can use today']];
 const use=p=>{input.value=p;dlg.close();input.focus()};
@@ -355,7 +368,7 @@ const down=(data,name,type)=>{const a=el('a');a.href=URL.createObjectURL(new Blo
 $('expBtn').onclick=()=>down(JSON.stringify(chats),'palrhea-chats.json','application/json');
 $('impBtn').onclick=()=>$('importInput').click();
 $('importInput').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());let n=0;for(const c of Object.values(j.sessions||j))if(Array.isArray(c.history)){chats['s'+Date.now()+n++]={title:String(c.title||'Imported'),history:c.history}}if(!n)throw 0;save();list()}catch{alert('That file has no chats this app can read.')}e.target.value=''};
-$('saveBtn').onclick=async()=>{try{down(await(await fetch(location.href)).text(),'PALRHEA_AI.html','text/html')}catch{alert('Open the hosted site to download, or use Save Page As.')}};
+$('saveBtn').onclick=()=>down(original,'PALRHEA_AI.html','text/html');
 id=get('active_session_id');chats[id]?show():newChat();
 });
 </script>
